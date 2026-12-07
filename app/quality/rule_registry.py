@@ -1,11 +1,13 @@
+
 from app.quality.checks import (
+    check_future_dates,
     check_missing_values,
     check_duplicates,
     check_invalid_emails,
     check_negative_quantities,
     check_order_totals,
+    check_revenue_outliers,
 )
-
 
 RULE_REGISTRY = {
     "missing_values": check_missing_values,
@@ -13,6 +15,8 @@ RULE_REGISTRY = {
     "invalid_email": check_invalid_emails,
     "negative_quantity": check_negative_quantities,
     "incorrect_order_total": check_order_totals,
+    "future_date": check_future_dates,
+    "revenue_outlier": check_revenue_outliers,
 }
 
 

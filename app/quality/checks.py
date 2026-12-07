@@ -281,5 +281,145 @@ def check_order_totals(
             row_ids=row_ids,
         )
     )
+    return issues
+
+    
+def check_future_dates(
+    df: pd.DataFrame,
+    id_column: str,
+    column: str = "order_date",
+) -> list[QualityIssue]:
+
+    issues = []
+
+    if column not in df.columns:
+        return issues
+
+    # Convert dates to datetime
+    dates = pd.to_datetime(
+        df[column],
+        errors="coerce",
+        utc=True,
+    )
+
+    # Get current date in UTC
+    current_date = pd.Timestamp.now(tz="UTC")
+
+    # Identify dates later than current date
+    future_mask = dates > current_date
+
+    future_count = future_mask.sum()
+
+    if future_count == 0:
+        return issues
+
+    future_rate = future_count / len(df)
+
+    if future_rate >= 0.05:
+        severity = "high"
+    elif future_rate >= 0.01:
+        severity = "medium"
+    else:
+        severity = "low"
+
+    row_ids = df.loc[
+        future_mask,
+        id_column,
+    ].tolist()
+
+    issues.append(
+        QualityIssue(
+            check_name="validity",
+            issue_type="future_date",
+            column=column,
+            affected_rows=int(future_count),
+            severity=severity,
+            description=(
+                f"Column '{column}' contains "
+                f"{future_count} dates in the future "
+                f"({future_rate:.2%})."
+            ),
+            row_ids=row_ids,
+        )
+    )
+
+    return issues
+
+
+def check_revenue_outliers(
+    df: pd.DataFrame,
+    id_column: str,
+    column: str = "total_amount",
+) -> list[QualityIssue]:
+
+    issues = []
+
+    if column not in df.columns:
+        return issues
+
+    # Convert values to numeric
+    values = pd.to_numeric(
+        df[column],
+        errors="coerce",
+    )
+
+    # Ignore missing and negative values
+    valid_values = values[
+        values.notna() & (values >= 0)
+    ]
+
+    if len(valid_values) < 10:
+        return issues
+
+    # Calculate IQR boundaries
+    q1 = valid_values.quantile(0.25)
+    q3 = valid_values.quantile(0.75)
+
+    iqr = q3 - q1
+
+    iqr_multiplier = 2.0
+
+    upper_bound = q3 + iqr_multiplier * iqr
+
+    # Identify unusually high revenue values
+    outlier_mask = (
+        values.notna()
+        & (values > upper_bound)
+    )
+
+    outlier_count = outlier_mask.sum()
+
+    if outlier_count == 0:
+        return issues
+
+    outlier_rate = outlier_count / len(df)
+
+    if outlier_rate >= 0.05:
+        severity = "high"
+    elif outlier_rate >= 0.01:
+        severity = "medium"
+    else:
+        severity = "low"
+
+    row_ids = df.loc[
+        outlier_mask,
+        id_column,
+    ].tolist()
+
+    issues.append(
+        QualityIssue(
+            check_name="statistical_outliers",
+            issue_type="revenue_outlier",
+            column=column,
+            affected_rows=int(outlier_count),
+            severity=severity,
+            description=(
+                f"Column '{column}' contains "
+                f"{outlier_count} unusually high values. "
+                f"Upper IQR boundary: {upper_bound:.2f}."
+            ),
+            row_ids=row_ids,
+        )
+    )
 
     return issues

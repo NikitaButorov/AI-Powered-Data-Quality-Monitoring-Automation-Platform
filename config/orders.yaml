@@ -1,3 +1,4 @@
+
 dataset: orders
 
 rules:
@@ -16,3 +17,11 @@ rules:
   - name: incorrect_order_total
     enabled: true
     severity: high
+
+  - name: future_date
+    enabled: true
+    severity: medium
+
+  - name: revenue_outlier
+    enabled: true
+    column: total_amount
