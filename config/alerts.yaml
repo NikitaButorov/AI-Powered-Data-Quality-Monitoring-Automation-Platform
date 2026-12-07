@@ -1,0 +1,6 @@
+
+quality_thresholds:
+  warning: 90
+  critical: 80
+
+degradation_threshold: 5

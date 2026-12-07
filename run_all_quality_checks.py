@@ -10,6 +10,9 @@ from app.quality.history import (
     save_quality_run,
     get_previous_run,
 )
+import yaml
+
+from app.quality.alerts import evaluate_quality_alerts
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
@@ -64,6 +67,10 @@ def run_dataset_check(dataset_name, dataset_info):
 
 def main():
     initialize_database()
+    alerts_config_path = CONFIG_DIR / "alerts.yaml"
+
+    with open(alerts_config_path, "r", encoding="utf-8") as file:
+        alerts_config = yaml.safe_load(file)
     results = []
 
     print("=" * 60)
@@ -87,6 +94,27 @@ def main():
             dataset=result["dataset"],
             current_run_id=run_id,
         )
+        previous_score = (
+            previous_run["quality_score"]
+            if previous_run
+            else None
+        )
+
+        alerts = evaluate_quality_alerts(
+            quality_score=result["quality_score"],
+            previous_score=previous_score,
+            config=alerts_config,
+        )
+        if alerts:
+            print("QUALITY ALERTS:")
+
+            for alert in alerts:
+                print(
+                    f"[{alert['level']}] "
+                    f"{alert['message']}"
+                )
+        else:
+            print("Alerts: None")
         if result is None:
             continue
         
