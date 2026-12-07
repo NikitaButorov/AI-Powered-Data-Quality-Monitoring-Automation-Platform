@@ -1,0 +1,18 @@
+dataset: orders
+
+rules:
+  - name: missing_values
+    enabled: true
+    severity: medium
+
+  - name: duplicate_rows
+    enabled: true
+    severity: medium
+
+  - name: negative_quantity
+    enabled: true
+    severity: high
+
+  - name: incorrect_order_total
+    enabled: true
+    severity: high

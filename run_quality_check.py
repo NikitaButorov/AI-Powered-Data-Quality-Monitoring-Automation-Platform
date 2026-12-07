@@ -1,27 +1,39 @@
 import pandas as pd
 
 from app.quality.engine import DataQualityEngine
+from app.quality.config_loader import load_quality_config
 
 
 def main():
 
-    file_path = (
+    csv_path = (
         "data/corrupted/"
         "customers_corrupted.csv"
     )
 
-    df = pd.read_csv(file_path)
+    config_path = "config/customers.yaml"
+
+    df = pd.read_csv(csv_path)
 
     print(
-        f"Loaded dataset: "
-        f"{len(df):,} rows"
+        f"Loaded dataset: {len(df):,} rows"
     )
 
+    # Load quality rules
+    config = load_quality_config(config_path)
+
+    print(
+        f"Loaded configuration: {config['dataset']}"
+    )
+
+    # Initialize engine
     engine = DataQualityEngine(
-        df,
+        df=df,
         id_column="customer_id",
+        rules=config["rules"],
     )
 
+    # Execute configured checks
     issues = engine.run_checks()
 
     score = engine.calculate_quality_score()
@@ -31,13 +43,8 @@ def main():
     print("DATA QUALITY REPORT")
     print("=" * 60)
 
-    print(
-        f"Quality score: {score:.1f}"
-    )
-
-    print(
-        f"Issues found: {len(issues)}"
-    )
+    print(f"Quality score: {score:.1f}")
+    print(f"Issues found: {len(issues)}")
 
     print()
 
@@ -48,24 +55,17 @@ def main():
             f"{issue.issue_type}"
         )
 
+        print(f"Column: {issue.column}")
+
         print(
-            f"Column: {issue.column}"
+            f"Affected rows: {issue.affected_rows}"
         )
 
         print(
-            f"Affected rows: "
-            f"{issue.affected_rows}"
+            f"Example row IDs: {issue.row_ids[:10]}"
         )
 
-        print(
-            f"Example row IDs: "
-            f"{issue.row_ids[:10]}"
-        )
-
-        print(
-            f"Description: "
-            f"{issue.description}"
-        )
+        print(f"Description: {issue.description}")
 
         print("-" * 60)
 

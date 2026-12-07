@@ -1,14 +1,7 @@
 import pandas as pd
 
-from app.quality.checks import (
-    check_duplicates,
-    check_invalid_emails,
-    check_missing_values,
-    check_negative_quantities,
-    check_order_totals,
-)
-
 from app.quality.models import QualityIssue
+from app.quality.rule_registry import execute_rule
 
 
 class DataQualityEngine:
@@ -17,51 +10,37 @@ class DataQualityEngine:
         self,
         df: pd.DataFrame,
         id_column: str,
+        rules: list[dict],
     ):
 
         self.df = df
         self.id_column = id_column
+        self.rules = rules
 
         self.issues: list[QualityIssue] = []
+
+        if id_column not in df.columns:
+            raise ValueError(
+                f"ID column '{id_column}' "
+                f"not found in dataset."
+            )
 
     def run_checks(self) -> list[QualityIssue]:
 
         self.issues = []
 
-        self.issues.extend(
-            check_missing_values(
-                self.df,
-                self.id_column,
-            )
-        )
+        for rule in self.rules:
 
-        self.issues.extend(
-            check_duplicates(
-                self.df,
-                self.id_column,
-            )
-        )
+            if not rule.get("enabled", True):
+                continue
 
-        self.issues.extend(
-            check_invalid_emails(
-                self.df,
-                self.id_column,
+            issues = execute_rule(
+                rule_config=rule,
+                df=self.df,
+                id_column=self.id_column,
             )
-        )
 
-        self.issues.extend(
-            check_negative_quantities(
-                self.df,
-                self.id_column,
-            )
-        )
-
-        self.issues.extend(
-            check_order_totals(
-                self.df,
-                self.id_column,
-            )
-        )
+            self.issues.extend(issues)
 
         return self.issues
 
