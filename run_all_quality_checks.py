@@ -5,7 +5,11 @@ import pandas as pd
 
 from app.quality.engine import DataQualityEngine
 from app.quality.config_loader import load_quality_config
-
+from app.quality.history import (
+    initialize_database,
+    save_quality_run,
+    get_previous_run,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
@@ -59,6 +63,7 @@ def run_dataset_check(dataset_name, dataset_info):
 
 
 def main():
+    initialize_database()
     results = []
 
     print("=" * 60)
@@ -71,12 +76,40 @@ def main():
             dataset_name,
             dataset_info,
         )
+        run_id = save_quality_run(
+            dataset=result["dataset"],
+            rows_analyzed=result["rows_analyzed"],
+            quality_score=result["quality_score"],
+            issues_found=result["issues_found"],
+        )
 
+        previous_run = get_previous_run(
+            dataset=result["dataset"],
+            current_run_id=run_id,
+        )
         if result is None:
             continue
-
+        
         results.append(result)
-
+        if previous_run:
+            previous_score = previous_run["quality_score"]
+            difference = result["quality_score"] - previous_score
+        
+            if difference > 0:
+                status = "IMPROVED"
+            elif difference < 0:
+                status = "DECLINED"
+            else:
+                status = "UNCHANGED"
+        
+            print(
+                f"Previous score: {previous_score:.1f}"
+            )
+            print(
+                f"Quality change: {difference:+.1f} ({status})"
+            )
+        else:
+            print("Previous score: No historical data")
         print()
         print(f"Dataset: {result['dataset'].upper()}")
         print(f"Rows analyzed: {result['rows_analyzed']:,}")
