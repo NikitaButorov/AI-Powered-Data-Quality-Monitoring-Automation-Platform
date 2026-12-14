@@ -39,6 +39,42 @@ def _build_issue_summary(issue) -> dict:
         ],
     }
 
+def _build_issue_examples(
+    df: pd.DataFrame,
+    issue,
+    id_column: str,
+    max_examples: int = 5,
+) -> list[dict]:
+    """
+    Extracts real example records for a quality issue.
+    """
+
+    if id_column not in df.columns:
+        return []
+
+    if not issue.row_ids:
+        return []
+
+    # Select rows identified by the quality check
+    examples = df[
+        df[id_column].isin(issue.row_ids)
+    ].head(max_examples)
+
+    # Convert NaN and NumPy values into JSON-compatible values
+    records = examples.to_dict(orient="records")
+
+    return [
+        {
+            key: (
+                None if pd.isna(value)
+                else value.item() if hasattr(value, "item")
+                else value
+            )
+            for key, value in record.items()
+        }
+        for record in records
+    ]
+
 
 def _build_detection_summary(
     hybrid_report: pd.DataFrame | None,
@@ -86,14 +122,15 @@ def _build_detection_summary(
 
 
 def build_quality_context(
-    dataset_name: str,
-    df: pd.DataFrame,
-    quality_issues: list,
-    quality_score: float,
-    hybrid_report: pd.DataFrame | None = None,
-    previous_score: float | None = None,
-    warning_threshold: float = 90.0,
-    critical_threshold: float = 80.0,
+    dataset_name,
+    df,
+    quality_issues,
+    quality_score,
+    hybrid_report=None,
+    previous_score=None,
+    warning_threshold=90.0,
+    critical_threshold=80.0,
+    id_column="order_id",
 ) -> dict:
     """
     Build structured context for AI-powered quality analysis.
@@ -107,10 +144,19 @@ def build_quality_context(
             2,
         )
 
-    issues = [
-        _build_issue_summary(issue)
-        for issue in quality_issues
-    ]
+    issues = []
+
+    for issue in quality_issues:
+        issue_summary = _build_issue_summary(issue)
+
+        issue_summary["examples"] = _build_issue_examples(
+            df=df,
+            issue=issue,
+            id_column=id_column,
+            max_examples=5,
+        )
+
+        issues.append(issue_summary)
 
     severity_summary = {
         "critical": 0,

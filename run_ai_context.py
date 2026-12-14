@@ -144,6 +144,7 @@ def main():
         previous_score=previous_score,
         warning_threshold=thresholds["warning"],
         critical_threshold=thresholds["critical"],
+        id_column=ID_COLUMN,
     )
 
     # 8. Save AI context
