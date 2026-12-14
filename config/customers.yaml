@@ -1,0 +1,15 @@
+dataset: customers
+
+rules:
+  - name: missing_values
+    enabled: true
+    severity: medium
+
+  - name: duplicate_rows
+    enabled: true
+    severity: medium
+
+  - name: invalid_email
+    enabled: true
+    severity: medium
+    column: email
